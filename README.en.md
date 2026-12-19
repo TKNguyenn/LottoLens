@@ -3,12 +3,12 @@
 <p align="center">Vietlott history, probability and statistics — in a desktop app.</p>
 <p align="center"><a href="README.md">Tiếng Việt</a> · <strong>English</strong></p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0-C81E33" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/version-1.1.0-C81E33" alt="Version 1.1.0">
   <img src="https://img.shields.io/badge/platform-Windows_10%2F11-0078D4" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Python-3.11-3776AB" alt="Python 3.11">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="GPLv3 license"></a>
 </p>
-<p align="center"><strong><a href="https://github.com/TKNguyenn/LottoLens/releases/download/v1.0.0/LottoLens-Setup-1.0.0.exe">Download Windows setup V1.0.0</a></strong> · <a href="https://github.com/TKNguyenn/LottoLens/releases/tag/v1.0.0">Release notes</a></p>
+<p align="center"><strong><a href="https://github.com/TKNguyenn/LottoLens/releases/download/v1.1.0/LottoLens-Setup-1.1.0.exe">Download Windows setup V1.1.0</a></strong> · <a href="https://github.com/TKNguyenn/LottoLens/releases/tag/v1.1.0">Release notes</a></p>
 
 ![LottoLens overview in dark mode](docs/images/en-overview-dark.png)
 
@@ -18,15 +18,15 @@
 
 *Screenshots show the actual app with synthetic data, not official draw results. Open an image to view it at full size.*
 
-## Version 1.0.0
+## Version 1.1.0
 
-Adds two AI methods across all seven games, draw-based automatic history updates and HTTP 429 handling that respects the source's wait deadline. See the [bilingual release notes](docs/releases/v1.0.0.md). After upgrading, click **Save settings** to register the automatic schedules again.
+For Mega 6/45, Power 6/55 and Lotto 5/35, use **Monte Carlo** or **Exact probability optimization** to generate and validate groups of 1–12 tickets. Reports compare the share of draws with a prize against theoretical odds and random groups of the same size. See the [bilingual release notes](docs/releases/v1.1.0.md).
 
 ## Features
 
 - **History with sources:** fetch Vietlott results, search by draw or number and open the original source. Updates are incremental when a verified history boundary exists.
 - **Statistics and probabilities:** frequencies, heatmaps and theoretical odds, with a configurable recent-draw analysis window.
-- **Number suggestions:** uniform, frequency, Bayesian and AI methods. Save suggestions with their method and history snapshot.
+- **Number suggestions:** choose uniform, frequency, Bayesian, AI or group methods depending on the game. Save suggestions with their method and history snapshot.
 - **Simulation and validation:** simulate tickets and compare methods with random selection across all seven games. Reports show winning tickets, rates and prize tiers.
 - **Per-game history updates:** follow the draw schedule or a custom time through Windows Task Scheduler, even while the app is closed.
 - **Vietnamese and English:** immediate language switching, light/dark gradients, a collapsible sidebar, illustrated onboarding and game guides.
@@ -44,7 +44,7 @@ Adds two AI methods across all seven games, draw-based automatic history updates
 
 ### Windows installer
 
-Download [LottoLens-Setup-1.0.0.exe](https://github.com/TKNguyenn/LottoLens/releases/download/v1.0.0/LottoLens-Setup-1.0.0.exe) for **Windows 10/11 x64**. To upgrade an existing copy, close LottoLens and select its current installation folder to keep using the existing `data` folder.
+Download [LottoLens-Setup-1.1.0.exe](https://github.com/TKNguyenn/LottoLens/releases/download/v1.1.0/LottoLens-Setup-1.1.0.exe) for **Windows 10/11 x64**. To upgrade an existing copy, close LottoLens and select its current installation folder to keep using the existing `data` folder.
 
 The installer lets you choose where to store the app and its data. The final page offers desktop-shortcut and launch checkboxes. Uninstall can **keep user data** or **remove all user data**. Both options remove this installation's scheduled tasks. The installer is unsigned, so Windows may show an unknown-publisher warning.
 
@@ -86,7 +86,17 @@ Use **Statistics** for frequencies and heatmaps. Use **Odds** for theoretical pr
 
 In **Number suggestions**, choose a method and count, then generate. Uniform selection works without saved history; frequency, Bayesian and AI methods need the configured analysis window. Enter an **Intended draw** only when saving for later comparison.
 
-In **Validation**, select a method to compare with random selection. If the analysis window is 100 and only 100 draws are saved, validation uses at most 99 as input, reserves a draw for evaluation and displays a note. At least two draws are required. **Run AI validation** sends the history before the latest draw to your configured model and may incur charges. The app scores the tickets on one saved draw and compares them with 200 local random-selection runs. The model may already know the public result, so treat the comparison as exploratory.
+**Group validation.** For Mega, Power and Lotto, choose **Monte Carlo** or **Exact probability optimization** and set **Tickets per draw**. Monte Carlo compares layouts across 50,000 simulated draws. The exact method counts winning outcomes and picks the best layout among those tested. Both run locally without an API key.
+
+![Four Mega suggestions and the odds of any prize compared with a random group using sample data](docs/images/en-suggest-dark.png)
+
+With an analysis window of 100 and 100 saved draws, the app tests all 100. Each draw gets a fresh group and 200 random groups of the same size. A draw counts once if any ticket wins. In Lotto, covering all 12 special numbers can yield just a consolation prize worth less than the total ticket cost.
+
+![Group validation with sample draw results and theoretical odds shown separately](docs/images/en-validation-light.png)
+
+**Four-ticket comparison.** Choose **Bayesian: reduce overlap across 4 tickets** to limit repeated main numbers. In **Validation**, click **Compare 4 Bayesian vs 4 random tickets** to compare the best main-number match in each group.
+
+**Methods trained on previous draws** require at least two saved draws for validation. With an analysis window of 100 and only 100 saved draws, the app uses at most 99 for training and reserves one for evaluation. **Run AI validation** sends the history before the latest draw to your configured model and may incur charges. The app scores the tickets on one saved draw and compares them with 200 local random selections. The model may already know the public result, so treat the comparison as exploratory.
 
 Click **Run simulation** to test one ticket across 10,000 synthetic draws. For Max 3D, Max 3D Pro and Bingo18, choose the ticket on the Validation page. Bingo18 backtesting uses the same play type and up to five distinct tickets per draw. **High–Tie–Low** has three choices and **Any triple** has one.
 
@@ -94,7 +104,7 @@ To generate rows that look like Bingo18 draw results, go to **Number suggestions
 
 Triple generation supports uniform, frequency, Bayesian and AI methods. Frequency and Bayesian methods count each position separately over the configured analysis window. Bayesian weights use a prior equivalent to 90 uniform draws. AI uses your configured model, may incur charges and runs when you click Generate.
 
-The validation report shows how many tickets won and compares the win rate with random selection. The simulation report shows the ticket, the number of draws with a prize, and the frequency of each prize tier in the run. Choose **Show JSON data** for the technical output.
+**Reading the report.** For both group methods, **Draws tested** shows the share of historical draws with a prize. **Theoretical odds** assumes equally likely outcomes. **Difference** subtracts the random rate from the method’s rate in percentage points. The single-ticket simulation shows the number of winning draws and the frequency of each prize tier. Choose **Show JSON data** for the technical output.
 
 **Number suggestions** includes two additional AI methods across all seven games. **AI prize-tier optimization** selects a group for your chosen tier and compares its chance of at least one match with local optimization and one random group of the same size. The report identifies simulated estimates. **AI signal discovery and validation** requires at least 20 draws. The model chooses a frequency or Bayesian rule using earlier history. The app reserves the latest draws for local testing and compares the rule with random selection, Bayesian weights, and local optimization. Both methods follow the configured **Recent draws used for analysis**, up to the history available after reserving any test draws. Inputs over 10,000 characters are rejected before a request is sent. The model is called when you click Generate and may incur provider charges. For Bingo18 **Simulated results (3 numbers)**, the target is an exact ordered match.
 

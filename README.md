@@ -3,12 +3,12 @@
 <p align="center">Lịch sử Vietlott, xác suất và thống kê — trong một ứng dụng desktop.</p>
 <p align="center"><strong>Tiếng Việt</strong> · <a href="README.en.md">English</a></p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0-C81E33" alt="Phiên bản 1.0.0">
+  <img src="https://img.shields.io/badge/version-1.1.0-C81E33" alt="Phiên bản 1.1.0">
   <img src="https://img.shields.io/badge/platform-Windows_10%2F11-0078D4" alt="Windows 10 và 11">
   <img src="https://img.shields.io/badge/Python-3.11-3776AB" alt="Python 3.11">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="Giấy phép GPLv3"></a>
 </p>
-<p align="center"><strong><a href="https://github.com/TKNguyenn/LottoLens/releases/download/v1.0.0/LottoLens-Setup-1.0.0.exe">Tải bộ cài Windows V1.0.0</a></strong> · <a href="https://github.com/TKNguyenn/LottoLens/releases/tag/v1.0.0">Ghi chú phát hành</a></p>
+<p align="center"><strong><a href="https://github.com/TKNguyenn/LottoLens/releases/download/v1.1.0/LottoLens-Setup-1.1.0.exe">Tải bộ cài Windows V1.1.0</a></strong> · <a href="https://github.com/TKNguyenn/LottoLens/releases/tag/v1.1.0">Ghi chú phát hành</a></p>
 
 ![Tổng quan LottoLens với giao diện tối](docs/images/vi-overview-dark.png)
 
@@ -18,15 +18,15 @@
 
 *Ảnh được chụp từ app thật với dữ liệu mẫu, không phải kết quả quay chính thức. Mở ảnh để xem kích thước đầy đủ.*
 
-## Bản phát hành v1.0.0
+## Bản phát hành v1.1.0
 
-Bổ sung hai phương pháp AI cho cả bảy trò, lịch tự cập nhật theo giờ quay và xử lý HTTP 429 có thời gian nghỉ theo nguồn. Xem [ghi chú phát hành Việt–Anh](docs/releases/v1.0.0.md). Sau khi nâng cấp, bấm **Lưu cài đặt** để đăng ký lại lịch tự cập nhật.
+Với Mega 6/45, Power 6/55 và Lotto 5/35, bạn có thể tạo và kiểm chứng nhóm 1–12 bộ bằng **Monte Carlo** hoặc **Tối ưu xác suất chính xác**. Báo cáo đặt tỷ lệ kỳ có giải cạnh xác suất lý thuyết và kết quả của nhóm ngẫu nhiên cùng quy mô. Xem [ghi chú phát hành Việt–Anh](docs/releases/v1.1.0.md).
 
 ## Điểm nổi bật
 
 - **Lịch sử có nguồn:** tải kết quả từ Vietlott, tìm theo kỳ/số và mở nguồn để đối chiếu. Đồng bộ tăng dần khi có mốc lịch sử đã xác minh.
 - **Thống kê và xác suất:** tần suất, heatmap và xác suất theo mô hình luật; chọn số kỳ gần nhất dùng để phân tích.
-- **Bộ số tham khảo:** đồng đều, tần suất, Bayes hoặc AI. Lưu bộ số cùng phương pháp và snapshot lịch sử đã dùng.
+- **Bộ số tham khảo:** chọn đồng đều, tần suất, Bayes, AI hoặc các phương pháp xếp nhóm tùy trò. Lưu bộ số kèm phương pháp và dữ liệu đối chiếu.
 - **Mô phỏng và kiểm chứng:** mô phỏng vé và so phương pháp với lựa chọn ngẫu nhiên trên cả bảy trò. Báo cáo hiển thị số vé trúng, tỷ lệ và từng hạng giải.
 - **Tự cập nhật từng trò:** theo lịch quay hoặc giờ tự đặt, chạy qua Windows Task Scheduler ngay cả khi đóng app.
 - **Giao diện Việt/Anh:** đổi ngôn ngữ trực tiếp, theme sáng/tối có gradient, sidebar thu gọn, hướng dẫn bằng ảnh và luật từng trò.
@@ -44,7 +44,7 @@ Bổ sung hai phương pháp AI cho cả bảy trò, lịch tự cập nhật th
 
 ### Bộ cài Windows
 
-Tải [LottoLens-Setup-1.0.0.exe](https://github.com/TKNguyenn/LottoLens/releases/download/v1.0.0/LottoLens-Setup-1.0.0.exe) cho **Windows 10/11 x64**. Nếu đã cài LottoLens, hãy đóng app và chọn lại thư mục cài hiện tại để tiếp tục dùng dữ liệu trong thư mục `data`.
+Tải [LottoLens-Setup-1.1.0.exe](https://github.com/TKNguyenn/LottoLens/releases/download/v1.1.0/LottoLens-Setup-1.1.0.exe) cho **Windows 10/11 x64**. Nếu đã cài LottoLens, hãy đóng app và chọn lại thư mục cài hiện tại để tiếp tục dùng dữ liệu trong thư mục `data`.
 
 Bộ cài cho chọn thư mục lưu app và dữ liệu. Trang cuối có ô tạo shortcut Desktop và mở app. Khi gỡ, chọn **giữ dữ liệu** hoặc **xóa toàn bộ dữ liệu**. Cả hai dọn lịch tự cập nhật của bản cài đó. Setup chưa ký số, Windows có thể báo nhà phát hành không xác định.
 
@@ -86,7 +86,17 @@ Mở **Thống kê** để xem tần suất và heatmap. Mở **Xác suất** đ
 
 Trong **Bộ số tham khảo**, chọn phương pháp và số bộ rồi tạo. Đồng đều dùng được khi chưa có lịch sử; tần suất, Bayes và AI cần đủ cửa sổ phân tích. Chỉ nhập **Kỳ dự định chơi** khi muốn lưu để đối chiếu sau này.
 
-Trong **Kiểm chứng**, chọn phương pháp để so với lựa chọn ngẫu nhiên. Nếu đặt phân tích 100 kỳ nhưng chỉ lưu 100, kiểm chứng dùng tối đa 99 làm đầu vào, chừa kỳ để đối chiếu và hiện ghi chú. Cần ít nhất hai kỳ. **Chạy kiểm chứng AI** gửi lịch sử trước kỳ mới nhất tới model đã cấu hình và có thể tính phí. App tự chấm vé trên một kỳ đã lưu rồi so với 200 lượt chọn ngẫu nhiên tại máy. Model có thể đã biết kết quả công khai, nên đây là phép thử tham khảo.
+**Kiểm chứng theo nhóm.** Với Mega, Power và Lotto, chọn **Monte Carlo** hoặc **Tối ưu xác suất chính xác** rồi chỉnh **Số bộ mỗi kỳ**. Monte Carlo so sánh cách xếp trên 50.000 kỳ giả lập. Phương pháp chính xác đếm kết quả có giải và chọn cách xếp tốt nhất trong những phương án đã thử. Cả hai chạy tại máy và không cần API key.
+
+![Tạo bốn bộ Mega và so xác suất có giải với nhóm ngẫu nhiên trên dữ liệu mẫu](docs/images/vi-suggest-dark.png)
+
+Nếu đặt phân tích 100 kỳ và đã lưu đủ 100, app đối chiếu cả 100 kỳ. Mỗi kỳ dùng một nhóm mới và 200 nhóm ngẫu nhiên cùng số bộ. Một kỳ chỉ tính một lần khi có ít nhất một bộ trúng. Với Lotto, phủ đủ 12 số đặc biệt có thể chỉ nhận giải Khuyến khích, thấp hơn tổng tiền vé.
+
+![Kiểm chứng theo nhóm trên dữ liệu mẫu, với hai dòng kết quả lịch sử và xác suất lý thuyết](docs/images/vi-validation-light.png)
+
+**So bốn bộ.** Chọn **Bayes giảm trùng giữa 4 bộ** để hạn chế số chính lặp giữa các bộ. Trong **Kiểm chứng**, bấm **So 4 bộ Bayes với 4 bộ ngẫu nhiên** để so số chính khớp nhiều nhất trong mỗi nhóm.
+
+**Kiểm chứng dùng lịch sử làm đầu vào.** Cần ít nhất hai kỳ. Nếu đặt phân tích 100 kỳ và chỉ có 100 kỳ, app dùng tối đa 99 kỳ làm đầu vào, chừa một kỳ đối chiếu. **Chạy kiểm chứng AI** gửi lịch sử trước kỳ mới nhất tới model đã cấu hình và có thể tính phí. App chấm vé trên một kỳ đã lưu rồi so với 200 lượt chọn ngẫu nhiên tại máy. Model có thể đã biết kết quả công khai, nên đây là phép thử tham khảo.
 
 Bấm **Chạy mô phỏng** để thử một vé qua 10.000 kỳ giả lập. Với Max 3D, Max 3D Pro và Bingo18, chọn vé ngay trên trang Kiểm chứng. Kiểm chứng Bingo18 dùng cùng cách chơi và tối đa 5 vé khác nhau mỗi kỳ. **Lớn–Hòa–Nhỏ** có 3 lựa chọn, **Ba số bất kỳ** có 1 lựa chọn.
 
@@ -94,7 +104,7 @@ Bấm **Chạy mô phỏng** để thử một vé qua 10.000 kỳ giả lập. 
 
 Kiểu bộ ba hỗ trợ đồng đều, tần suất, Bayes và AI. Tần suất và Bayes đếm riêng từng vị trí trên số kỳ phân tích đã đặt. Bayes dùng prior tương đương 90 kỳ đồng đều. AI dùng model đã cấu hình, có thể tính phí và chỉ được gọi khi bấm tạo.
 
-Báo cáo kiểm chứng cho biết số vé trúng và so tỷ lệ với chọn ngẫu nhiên. Báo cáo mô phỏng cho biết vé đã thử, số kỳ trúng và tần suất từng hạng giải trong lần chạy. Chọn **Xem dữ liệu JSON** để xem dữ liệu kỹ thuật.
+**Đọc báo cáo.** Với hai phương pháp xếp nhóm, dòng **Các kỳ đã thử** cho biết tỷ lệ kỳ có giải trên lịch sử. Dòng **Xác suất lý thuyết** giả định các kết quả quay đều có cùng khả năng xảy ra. Cột **Chênh lệch** lấy tỷ lệ của phương pháp trừ tỷ lệ ngẫu nhiên, tính bằng điểm phần trăm. Báo cáo mô phỏng một vé hiển thị số kỳ trúng và tần suất từng hạng giải. Chọn **Xem dữ liệu JSON** để xem dữ liệu kỹ thuật.
 
 Trang **Bộ số tham khảo** có thêm hai phương pháp AI cho cả bảy trò. **AI tối ưu hạng giải** chọn nhóm bộ theo hạng bạn quan tâm, rồi so tỷ lệ có ít nhất một bộ đạt mục tiêu với nhóm tối ưu tại máy và một nhóm ngẫu nhiên cùng số bộ. Báo cáo ghi rõ khi dùng mô phỏng. **AI tìm và kiểm chứng tín hiệu** cần ít nhất 20 kỳ. Model chọn một quy tắc tần suất hoặc Bayes từ đoạn lịch sử cũ. App giữ các kỳ cuối để thử quy tắc tại máy và so với ngẫu nhiên, Bayes và tối ưu tại máy. Cả hai lấy số kỳ đầu vào từ **Số kỳ gần nhất để phân tích**, trong phạm vi lịch sử có sẵn sau khi dành các kỳ kiểm chứng. Yêu cầu quá 10.000 ký tự báo lỗi trước khi gọi. App chỉ gửi khi bấm tạo và có thể tính phí. Với **Kết quả giả lập (3 số)** của Bingo18, mục tiêu là khớp đúng ba số theo thứ tự.
 

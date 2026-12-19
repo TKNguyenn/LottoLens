@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
-from random import SystemRandom
+from random import Random, SystemRandom
 import sqlite3
 import subprocess
 import sys
@@ -27,6 +27,7 @@ from .bingo_generation import build_result_request, generate_ai_results, generat
 from .domain import Ticket
 from .draw_schedule import CUSTOM_MODE, DRAW_MODE, PRESET_LABELS
 from .generation import METHOD_LABELS, generate, explain_ticket
+from . import coverage, four_sets
 from .game_guide import show_game_guide
 from .model_catalog import fetch_models
 from .onboarding import show_onboarding
@@ -583,6 +584,9 @@ class Desktop(QMainWindow):
         self.suggest_button = self.icon_button("Tạo bộ số tham khảo", "spark", self.make_suggestions, True)
         actions.addWidget(self.suggest_button)
         self.save_button = self.icon_button("Lưu bộ số", "save", self.save_generated); actions.addWidget(self.save_button); actions.addStretch(); body.addLayout(actions)
+        self.spread_button = self.button("Giảm số trùng giữa 4 bộ", self.spread_four)
+        self.spread_button.hide()
+        body.addWidget(self.spread_button, 0, Qt.AlignmentFlag.AlignLeft)
         clear = self.button("Xóa kết quả", self.clear_generated); clear.setObjectName("quiet"); body.addWidget(clear, 0, Qt.AlignmentFlag.AlignLeft)
         body.addStretch()
         self.ai_history_callout = Callout("Chọn AI phân tích sẽ gửi 90 kỳ tới nhà cung cấp và có thể tính phí. Không tự retry khi lỗi.")
@@ -590,6 +594,9 @@ class Desktop(QMainWindow):
         grid.addWidget(frame, 0, 0)
         self.suggestion_card = results = SectionCard("Bộ số vừa tạo", "layers")
         self.generation_badge = Badge("Chưa tạo"); results.header.addWidget(self.generation_badge)
+        self.group_rate = label("", "subtle")
+        self.group_rate.hide()
+        results.body.addWidget(self.group_rate)
         self.suggestion_table = table(["BỘ", "SỐ ĐƯỢC CHỌN"], [], ball_column=1)
         self.suggestion_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
         self.suggestion_table.setColumnWidth(0, 40); self.suggestion_table.setMinimumHeight(230)
@@ -604,11 +611,13 @@ class Desktop(QMainWindow):
         self.explanation.textChanged.connect(self.refresh_generation_view)
         lower_grid.addWidget(detail, 0, 0)
         limits = SectionCard("Giới hạn", "warn")
-        limits.body.addWidget(label("Trọng số mô hình không phải xác suất trúng. Xác suất lý thuyết vẫn do app tính độc lập.", "subtle"))
+        self.limits_intro = label("", "subtle")
+        limits.body.addWidget(self.limits_intro)
         self.suggestion_odds = label("—", "metric"); limits.body.addWidget(self.suggestion_odds)
         self.suggestion_odds_hint = label("Theo vé đang xem ở phía trên; không phải toàn bộ batch.", "caption")
         limits.body.addWidget(self.suggestion_odds_hint)
-        limits.body.addWidget(Callout("Chưa có bằng chứng phương pháp chọn số làm tăng xác suất trúng.", "info")); limits.body.addStretch()
+        self.limits_warning = Callout("", "info")
+        limits.body.addWidget(self.limits_warning); limits.body.addStretch()
         lower_grid.addWidget(limits, 0, 1); layout.addWidget(self.suggestion_details); layout.addStretch()
 
     def add_field(self, layout, text, widget, description=""):
@@ -629,6 +638,11 @@ class Desktop(QMainWindow):
         draw_preview = self.suggestion_play_context() == "draw"
         count = self.suggestion_table.rowCount()
         ready = bool(count and (draw_preview or self.generated))
+        grouped = bool(self.generated and self.generated[1] in coverage.METHOD_LABELS)
+        self.group_rate.setVisible(grouped)
+        self.update_suggestion_labels()
+        self.spread_button.setVisible(bool(self.generated and self.rule.game_id in four_sets.GAMES
+                                           and count == 4 and not grouped and self.generated[1] != four_sets.METHOD))
         if ready and draw_preview:
             self.generation_badge.setText(f"{count} kết quả giả lập")
         else:
@@ -648,16 +662,40 @@ class Desktop(QMainWindow):
             self.verify_method.addItem(self.method.itemData(index, Qt.ItemDataRole.UserRole + 2), self.method.itemData(index))
         self.verify_method.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.verify_method.setMinimumContentsLength(10)
-        self.verify_method.currentIndexChanged.connect(self.method.setCurrentIndex)
-        self.method.currentIndexChanged.connect(self.verify_method.setCurrentIndex)
+        def sync_method(source, target):
+            index = target.findData(source.currentData())
+            if index >= 0:
+                target.setCurrentIndex(index)
+
+        self.verify_method.currentIndexChanged.connect(lambda: sync_method(self.verify_method, self.method))
+        self.method.currentIndexChanged.connect(lambda: sync_method(self.method, self.verify_method))
         self.verify_method.currentIndexChanged.connect(self.update_verify_mode)
         self.verify_requirements = self.add_field(setup.body, "Phương pháp đưa vào kiểm chứng", self.verify_method, "Cần ít nhất 91 kỳ.")
+        self.verify_count = StepperSpinBox()
+        self.verify_count.setRange(1, coverage.MAX_COUNT)
+        self.verify_count.setValue(self.count.value())
+        self.actions.append(self.verify_count)
+        self.verify_count_label = label("Số bộ mỗi kỳ", "subtle")
+        self.verify_count_label.setBuddy(self.verify_count)
+        count_row = QHBoxLayout()
+        count_row.addWidget(self.verify_count_label, 1)
+        count_row.addWidget(self.verify_count)
+        setup.body.addLayout(count_row)
+        def sync_count(source, target):
+            if self.method.currentData() in coverage.METHOD_LABELS:
+                target.setValue(source.value())
+
+        self.count.valueChanged.connect(lambda: sync_count(self.count, self.verify_count))
+        self.verify_count.valueChanged.connect(lambda: sync_count(self.verify_count, self.count))
+        self.method.currentIndexChanged.connect(lambda: sync_count(self.count, self.verify_count))
         self.verify_play_note = label("", "caption")
         setup.body.addWidget(self.verify_play_note)
         self.verify_run_note = label("", "subtle")
         setup.body.addWidget(self.verify_run_note)
         self.verify_run_button = self.icon_button("Chạy kiểm chứng", "play", self.start_verification, True)
         setup.body.addWidget(self.verify_run_button, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.four_check = self.button("So 4 bộ Bayes với 4 bộ ngẫu nhiên", self.compare_four)
+        setup.body.addWidget(self.four_check, alignment=Qt.AlignmentFlag.AlignLeft)
         setup.body.addWidget(self.separator())
         setup.body.addWidget(label("Mô phỏng một vé", "sectionTitle"))
         setup.body.addWidget(label("Thử cùng một vé qua 10.000 kỳ giả lập để xem tần suất trúng từng hạng.", "subtle"))
@@ -710,7 +748,36 @@ class Desktop(QMainWindow):
             self.report_detail.setText("Bấm Chạy kiểm chứng hoặc Chạy mô phỏng để bắt đầu.")
             return
         locale = QLocale("vi_VN" if self.language == "vi" else "en_US")
-        if "ticket" in body:
+        if body.get("kind") == "best_four":
+            scores = body["scores"]
+            n = len(scores)
+            self.report_card.title.setText("Bộ trùng nhiều nhất trong 4 bộ")
+            self.report_metric.hide()
+            self.report_detail.setText(tr("{0} · {1} kỳ đối chiếu · {2} kỳ đầu vào mỗi lượt.").format(body["game"], n, body["window"]))
+            groups = body["groups_per_draw"]
+            rows = []
+            for key, name in (("original", "Bayes gốc"), ("spread", "Bayes giảm trùng"), ("random", "Ngẫu nhiên")):
+                if key == "random":
+                    total = sum(sum(i*c for i,c in enumerate(s["random_counts"])) for s in scores) / groups
+                    hits = sum(sum(s["random_counts"][3:]) for s in scores) / groups
+                else:
+                    total = sum(s[key] for s in scores)
+                    hits = sum(s[key] >= 3 for s in scores)
+                rows.append([tr(name), locale.toString(total/n, "f", 2), locale.toString(100*hits/n, "f", 1)+"%"])
+            saved = [s for s in scores if "saved_ai" in s]
+            if saved:
+                size = len(saved)
+                saved_values = [s["saved_ai"] for s in saved]
+                reference = [s["random_counts"] for s in saved]
+                rows.append([tr("AI đã lưu ({0} kỳ)").format(size), locale.toString(sum(saved_values)/size, "f", 2),
+                             locale.toString(100*sum(v >= 3 for v in saved_values)/size, "f", 1)+"%"])
+                rows.append([tr("Ngẫu nhiên cùng kỳ"), locale.toString(sum(sum(i*c for i,c in enumerate(hist)) for hist in reference)/(groups*size), "f", 2),
+                             locale.toString(100*sum(sum(hist[3:]) for hist in reference)/(groups*size), "f", 1)+"%"])
+            self.set_report_table(("Nhóm 4 bộ", "Số trùng TB", "Kỳ đạt ≥3 số"), rows)
+            self.report_reading_note.setText("Mỗi kỳ chỉ chấm bộ trùng nhiều số chính nhất. Mốc ngẫu nhiên lấy trung bình 200 nhóm, mỗi nhóm 4 bộ. Bayes dùng các kỳ trước đó. Đây là phép thử tại máy.")
+            if not saved:
+                self.report_detail.setText(self.report_detail.text()+"\n"+tr("Chưa có kỳ đối chiếu với đúng 4 bộ AI khác nhau cùng phương pháp đã lưu trước ngày quay."))
+        elif "ticket" in body:
             self.render_simulation_report(body, locale)
         else:
             self.render_backtest_report(body, locale)
@@ -763,15 +830,35 @@ class Desktop(QMainWindow):
         primary = summary.get("holdout") or summary.get("development")
         self.report_metric.setVisible(bool(primary))
         rows = []
+        grouped = body.get("kind") == "group_coverage"
+        def comparison(title, strategy, baseline):
+            delta = round(100 * (strategy - baseline), 2)
+            difference = ("+" if delta > 0 else "") + locale.toString(delta or 0.0, "f", 2)
+            return [title, locale.toString(100 * strategy, "f", 2) + "%",
+                    locale.toString(100 * baseline, "f", 2) + "%", difference]
+
         for phase, result in summary.items():
             scope = "Nhóm kỳ cuối" if phase == "holdout" else "Nhóm kỳ đầu" if "holdout" in summary else "Các kỳ đã thử"
-            delta = round(100 * result["difference"], 2)
-            difference = ("+" if delta > 0 else "") + locale.toString(delta or 0.0, "f", 2)
-            rows.append([f"{tr(scope)} · {locale.toString(result['draws'])}",
-                         locale.toString(100 * result["strategy_win_rate"], "f", 2) + "%",
-                         locale.toString(100 * result["baseline_mean_win_rate"], "f", 2) + "%",
-                         difference])
+            rows.append(comparison(f"{tr(scope)} · {locale.toString(result['draws'])}",
+                                   result["strategy_win_rate"], result["baseline_mean_win_rate"]))
+        if grouped and primary:
+            rows.append(comparison(tr("Xác suất lý thuyết"), body["theory"]["strategy"], body["theory"]["random"]))
         self.set_report_table(("Kỳ đối chiếu", "Phương pháp", "Chọn ngẫu nhiên", "Chênh lệch (điểm %)"), rows)
+        if grouped:
+            self.report_card.title.setText("Tỷ lệ kỳ có giải")
+            self.report_reading_note.setText("Mỗi kỳ chỉ tính một lần dù nhiều bộ cùng trúng. Dòng lý thuyết giả định quay đều. Có giải chưa chắc có lãi.")
+            if primary:
+                rate, draws = primary["strategy_win_rate"], primary["draws"]
+                self.report_metric.setText(locale.toString(100 * rate, "f", 2) + "%")
+                self.report_detail.setText("\n\n".join([
+                    tr(coverage.METHOD_LABELS[body["method"]]),
+                    tr("{0}/{1} kỳ có giải với {2} bộ mỗi kỳ.").format(round(rate * draws), draws, body["tickets_per_draw"]),
+                    tr("Chọn ngẫu nhiên đạt trung bình {0}%.").format(locale.toString(100 * primary["baseline_mean_win_rate"], "f", 2)),
+                    tr("Kết quả chỉ mô tả các kỳ đã thử, chưa chứng minh lợi thế ở kỳ tiếp theo."),
+                ]))
+            else:
+                self.report_detail.setText("Chưa kiểm chứng xong kỳ nào.")
+            return
         if primary:
             rate = primary["strategy_win_rate"]
             self.report_metric.setText(locale.toString(100 * rate, "f", 2) + "%")
@@ -1240,9 +1327,6 @@ class Desktop(QMainWindow):
                 field.setVisible(visible); controls["labels"][index].setVisible(visible)
                 controls["box"].layout().setColumnStretch(index, 1 if visible else 0)
             del blockers
-        context = self.suggestion_play_context()
-        self.count.setMaximum(100 if context == "draw" else min(100, ticket_capacity(rule, context)))
-        self.count_hint.setText("Tối đa 100 bộ mỗi lượt" if context == "draw" else f"Tối đa {self.count.maximum()} bộ khác nhau")
         count = min(5, ticket_capacity(rule, self.play_context()))
         self.verify_setup.hint.setText(f"{count} vé/kỳ")
         self.verify_play_note.setVisible(rule.kind == "dice")
@@ -1288,16 +1372,18 @@ class Desktop(QMainWindow):
 
     def update_analysis_copy(self):
         window = self.analysis_window
+        extras = {four_sets.METHOD: "Bayes giảm trùng giữa 4 bộ", **coverage.METHOD_LABELS}
+        for combo, choices in ((self.method, extras), (self.verify_method, coverage.METHOD_LABELS)):
+            for method, title in choices.items():
+                index = combo.findData(method)
+                if self.rule.game_id in four_sets.GAMES and index < 0:
+                    combo.addItem(title, method)
+                elif self.rule.game_id not in four_sets.GAMES and index >= 0:
+                    if combo.currentIndex() == index:
+                        combo.setCurrentIndex(0)
+                    combo.removeItem(index)
         draw_preview = self.suggestion_play_context() == "draw"
-        if draw_preview:
-            description = "Tạo các bộ ba có dạng như kết quả Bingo18."
-        elif self.rule.kind == "dice":
-            description = "Tạo lựa chọn theo cửa chơi. Xem xác suất của từng lựa chọn ở trang Xác suất."
-        else:
-            description = f"Áp dụng tần suất {window} kỳ và xác suất nền để tạo trọng số chọn số."
-        self.suggestion_description.setText(description)
         self.method_box.show()
-        self.method_requirements.setText(f"Bayes và tần suất cần ít nhất {window} kỳ. Đồng đều dùng được khi chưa có lịch sử.")
         self.target_box.setVisible(not draw_preview)
         self.suggestion_fields.setColumnStretch(1, 0 if draw_preview else 2)
         self.save_button.setVisible(not draw_preview)
@@ -1318,20 +1404,6 @@ class Desktop(QMainWindow):
             for method, text in labels.items():
                 index = combo.findData(method)
                 combo.setItemData(index, text, Qt.ItemDataRole.UserRole + 2); combo.setItemText(index, tr(text))
-        effective = self.backtest_history_window
-        adjusted = len(self.draws) >= 2 and effective < window
-        insufficient = len(self.draws) < 2
-        self.verify_adjustment.setVisible(adjusted or insufficient)
-        self.verify_setup.hint.setVisible(not (adjusted or insufficient))
-        self.verify_adjustment.setText("Chưa đủ dữ liệu" if insufficient else f"{window} → {effective} kỳ")
-        if insufficient:
-            requirements = "Cần ít nhất 2 kỳ đã lưu: một kỳ làm lịch sử và một kỳ đối chiếu."
-        elif adjusted:
-            requirements = f"Đặt {window} kỳ; kiểm chứng tự dùng {effective} kỳ để dành {len(self.draws) - effective} kỳ đối chiếu."
-        else:
-            requirements = f"Cần ít nhất {effective + 1} kỳ."
-        self.verify_requirements.setText(requirements)
-        bind_text(self.verify_adjustment, "setToolTip", requirements)
         text = f"{window} kỳ gần nhất"
         self.window_size.setItemData(0, window)
         self.window_size.setItemData(0, text, Qt.ItemDataRole.UserRole + 2); self.window_size.setItemText(0, tr(text))
@@ -1339,7 +1411,6 @@ class Desktop(QMainWindow):
         button.setProperty("i18n_setText", f"{window} kỳ"); button.setText(tr(f"{window} kỳ"))
         self.history_badge.setText(f"Đủ {window} kỳ" if len(self.draws) >= window else f"{len(self.draws)} / {window} kỳ")
         self.history_badge.set_variant("green" if len(self.draws) >= window else "amber")
-        self.history_badge.show()
         self.update_method_note()
         self.update_verify_mode()
 
@@ -1431,6 +1502,9 @@ class Desktop(QMainWindow):
             self.generated = None
             fill(self.suggestion_table, []); self.explanation.clear()
             context = self.suggestion_play_context()
+            if method in coverage.METHOD_LABELS:
+                self.make_coverage_suggestions(rule, method)
+                return
             if method in AI_METHOD_LABELS:
                 self.make_ai_experiment(rule, method, context)
                 return
@@ -1441,6 +1515,12 @@ class Desktop(QMainWindow):
                 self.make_ai_suggestions()
                 return
             window = self.analysis_window
+            if method == four_sets.METHOD:
+                original = generate(rule, self.draws, 4, "bayes90_v1", SystemRandom(), history_window=window)
+                self.generated = (rule, "bayes90_v1", original, self.store.snapshot(rule, self.draws), {"history_window": window})
+                self.spread_four()
+                self.notice.setText("Đã tạo 4 bộ Bayes giảm trùng.")
+                return
             tickets = generate(rule, self.draws, self.count.value(), method, SystemRandom(), history_window=window, play_context=context)
             detail = explain_ticket(rule, self.draws, tickets[0], method, history_window=window, play_context=context)
             snapshot = self.store.snapshot(rule, self.draws)
@@ -1469,12 +1549,56 @@ class Desktop(QMainWindow):
             hint = "" if self.method.currentData() in (AI_METHOD, *AI_METHOD_LABELS) else (" Hãy cập nhật lịch sử hoặc chọn ngẫu nhiên đồng đều." if self.rule.kind == "set" else " Hiện có thể xem lịch sử và thống kê.")
             self.notice.set_parts(str(error), hint)
 
+    def update_suggestion_labels(self):
+        method = self.generated[1] if self.generated else self.method.currentData()
+        if method in coverage.METHOD_LABELS:
+            self.suggestion_explanation.title.setText("Xác suất của cả nhóm")
+            self.limits_intro.setText("Xác suất giải cao nhất dưới đây tính cho một bộ. Cách xếp nhóm không thay đổi xác suất của từng bộ.")
+            self.limits_warning.text.setText("Tiền thưởng có thể thấp hơn tổng tiền vé.")
+        else:
+            self.suggestion_explanation.title.setText("Kết quả phân tích AI" if method in AI_METHOD_LABELS else "Giải thích bộ đầu tiên")
+            self.limits_intro.setText("Trọng số mô hình không phải xác suất trúng. Xác suất lý thuyết vẫn do app tính độc lập.")
+            self.limits_warning.text.setText("Chưa có bằng chứng phương pháp chọn số làm tăng xác suất trúng.")
+
     def update_method_note(self):
         window = self.analysis_window
         method = self.method.currentData()
         context = self.suggestion_play_context()
+        fixed_four = method == four_sets.METHOD
+        grouped = method in coverage.METHOD_LABELS
+        self.update_suggestion_labels()
+        self.history_badge.setVisible(not grouped)
+        self.ai_history_callout.setVisible(not (fixed_four or grouped))
         self.prize_target_box.setVisible(method == OPTIMIZE)
-        self.suggestion_explanation.title.setText("Kết quả phân tích AI" if method in AI_METHOD_LABELS else "Giải thích bộ đầu tiên")
+        if grouped:
+            self.count.setRange(1, coverage.MAX_COUNT)
+            self.count_hint.setText("Từ 1 đến 12 bộ mỗi lượt")
+            self.suggestion_description.setText("Mục tiêu là có ít nhất một bộ trúng bất kỳ giải nào trong cùng kỳ.")
+            self.method_requirements.setText("Tính tại máy, không cần lịch sử hay API key.")
+            self.method_note.setText(
+                "So sánh cách xếp các bộ trên 50.000 kỳ mô phỏng. Kết quả có thể dao động."
+                if method == coverage.MONTE_CARLO else
+                "Đếm chính xác các kết quả có giải và chọn cách xếp tốt nhất trong các cách đã thử."
+            )
+            return
+        if context == "draw":
+            description = "Tạo các bộ ba có dạng như kết quả Bingo18."
+        elif self.rule.kind == "dice":
+            description = "Tạo lựa chọn theo cửa chơi. Xem xác suất của từng lựa chọn ở trang Xác suất."
+        else:
+            description = f"Áp dụng tần suất {window} kỳ và xác suất nền để tạo trọng số chọn số."
+        self.suggestion_description.setText(description)
+        self.method_requirements.setText(f"Bayes và tần suất cần ít nhất {window} kỳ. Đồng đều dùng được khi chưa có lịch sử.")
+        if fixed_four:
+            self.count.setRange(4, 4)
+            self.count_hint.setText("Phương pháp này tạo đúng 4 bộ.")
+        else:
+            maximum = 100 if context == "draw" else min(100, ticket_capacity(self.rule, context))
+            self.count.setRange(1, maximum)
+            self.count_hint.setText("Tối đa 100 bộ mỗi lượt" if context == "draw" else f"Tối đa {maximum} bộ khác nhau")
+        if fixed_four:
+            self.method_note.setText(f"Tạo 4 bộ Bayes từ {window} kỳ gần nhất, rồi thay số chính lặp giữa các bộ ngay tại máy.")
+            return
         if method in AI_METHOD_LABELS:
             self.ai_history_callout.text.setText(f"AI dùng tối đa {window} kỳ theo Cài đặt. Bấm tạo có thể tính phí; không tìm web.")
             if method == OPTIMIZE:
@@ -1499,6 +1623,40 @@ class Desktop(QMainWindow):
             )
             return
         self.method_note.setText(f"AI nhận {window} kỳ đã lưu, dùng model ở AI & cấu hình với mức suy luận High. Bấm tạo sẽ gửi dữ liệu tới nhà cung cấp và có thể tính phí; không dùng web search." if self.method.currentData() == AI_METHOD else f"Tính tại máy, không gọi AI. Phương pháp Bayes và tần suất cần ít nhất {window} kỳ.")
+
+    def make_coverage_suggestions(self, rule, method):
+        count = self.count.value()
+
+        def complete(result):
+            tickets, rate = result["tickets"], result["probability"]
+            metadata = {"history_used": 0, "group_size": count, "any_prize": [rate.numerator, rate.denominator]}
+            summary = f"Xác suất có giải của {count} bộ: {float(rate):.4%}"
+            baseline = f"Chọn ngẫu nhiên {count} bộ khác nhau: {float(result['baseline']):.4%}"
+            lines = [coverage.METHOD_LABELS[method], summary, baseline]
+            if "hits" in result:
+                metadata.update(trials=coverage.TRIALS, hits=result["hits"])
+                lines.append(f"Mô phỏng khi chọn nhóm: {result['hits']} / {coverage.TRIALS} kỳ có giải ({result['hits']/coverage.TRIALS:.2%}).")
+                lines.append("Xác suất ở trên được tính chính xác cho nhóm đã chọn.")
+            if count == 1:
+                lines.append("Với một bộ, mọi lựa chọn hợp lệ có cùng xác suất.")
+            if rule.game_id == "lotto":
+                lines.append("Các bộ dùng số đặc biệt khác nhau. Khớp số đặc biệt cũng được tính là có giải.")
+            lines.append("Tính theo giả định quay đều. Một kỳ chỉ tính một lần dù nhiều bộ cùng trúng.")
+            lines.append("Tiền thưởng có thể thấp hơn tổng tiền vé.")
+            self.generated = (rule, method, tickets, self.store.snapshot(rule, self.draws), metadata)
+            fill(self.suggestion_table, [[i+1, number_text(t.selections)] for i, t in enumerate(tickets)])
+            caption = [summary, "\n", baseline]
+            if rate == 1 and rule.game_id == "lotto":
+                caption.extend(["\n", "Đủ 12 số đặc biệt nên luôn có ít nhất giải Khuyến khích. Tiền thưởng có thể thấp hơn tổng tiền vé."])
+            self.group_rate.set_parts(*caption)
+            self.explanation.set_ui_text("\n".join(lines))
+            self.notice.setText("Đã tạo bộ tại máy. Có giải chưa chắc có lãi.")
+
+        if method == coverage.MONTE_CARLO:
+            self.start_task(lambda cancel, progress, _: coverage.generate(rule, count, method, Random(), cancel, progress),
+                            complete, "Đang so sánh các cách xếp bằng Monte Carlo…")
+        else:
+            complete(coverage.generate(rule, count, method, SystemRandom()))
 
     def make_ai_experiment(self, rule, method, context):
         config, history = self.current_config(), list(self.draws)
@@ -1611,6 +1769,24 @@ class Desktop(QMainWindow):
         self.store.save_suggestions(rule, tickets, self.target.text().strip(), method, snapshot, metadata=metadata)
         self.saved_label.setText(f"Đã lưu {len(self.store.suggestions(rule))} bộ cho trò/biến thể này.")
         self.notice.setText("Đã lưu bộ số cùng phương pháp và bản dữ liệu đối chiếu. Chưa xác nhận thời điểm khóa kỳ đích.")
+
+    def spread_four(self):
+        rule, method, original, snapshot, base_metadata = self.generated
+        tickets = four_sets.diversify(rule, original, SystemRandom())
+        metadata = {"base_method": method, "original": [t.selections for t in original]}
+        if "history_window" in base_metadata:
+            metadata["history_window"] = base_metadata["history_window"]
+        self.generated = (rule, four_sets.METHOD, tickets, snapshot, metadata)
+        fill(self.suggestion_table, [[i+1, number_text(t.selections)] for i,t in enumerate(tickets)])
+        self.explanation.set_ui_text("Giữ một lần mỗi số gốc trong nhóm. Các vị trí lặp được thay bằng số chưa dùng, chọn đều tại máy. Số đặc biệt của Lotto giữ nguyên.")
+        self.refresh_generation_view()
+
+    def compare_four(self):
+        rule, draws, window = self.rule, list(self.draws), self.backtest_history_window
+        records = self.store.suggestions(rule)
+        self.start_task(lambda cancel, progress, _: four_sets.compare_four(rule, draws, window, cancel, progress, records=records),
+                        lambda report: self.report.setPlainText(json.dumps(report, ensure_ascii=False, indent=2)),
+                        "Đang so sánh các nhóm 4 bộ…")
 
     def open_history_source(self, row, column):
         url = self.history_table.item(row, 3).text()
@@ -1801,10 +1977,33 @@ class Desktop(QMainWindow):
         self.start_task(task, complete, "Đang test model với endpoint tự động…" if test else "Đang tìm nguồn trên web với endpoint tự động…", streaming=True)
 
     def update_verify_mode(self):
+        grouped = self.verify_method.currentData() in coverage.METHOD_LABELS
+        self.verify_count.setVisible(grouped)
+        self.verify_count_label.setVisible(grouped)
+        window, effective = self.analysis_window, self.backtest_history_window
+        adjusted = not grouped and len(self.draws) >= 2 and effective < window
+        insufficient = len(self.draws) < (1 if grouped else 2)
+        self.verify_adjustment.setVisible(adjusted or insufficient)
+        self.verify_setup.hint.setVisible(not (grouped or adjusted or insufficient))
+        self.verify_adjustment.setText("Chưa đủ dữ liệu" if insufficient else f"{window} → {effective} kỳ")
+        if grouped:
+            requirements = ("Cần ít nhất một kỳ đã lưu để đối chiếu." if insufficient else
+                            f"Đối chiếu {min(window, len(self.draws))} kỳ gần nhất. Không cần kỳ nào để huấn luyện.")
+        elif insufficient:
+            requirements = "Cần ít nhất 2 kỳ đã lưu: một kỳ làm lịch sử và một kỳ đối chiếu."
+        elif adjusted:
+            requirements = f"Đặt {window} kỳ; kiểm chứng tự dùng {effective} kỳ để dành {len(self.draws) - effective} kỳ đối chiếu."
+        else:
+            requirements = f"Cần ít nhất {effective + 1} kỳ."
+        self.verify_requirements.setText(requirements)
+        bind_text(self.verify_adjustment, "setToolTip", requirements)
+        self.four_check.setVisible(self.rule.game_id in four_sets.GAMES)
         fixed = self.play_context() == "any_triple"
         uses_ai = self.verify_method.currentData() == AI_METHOD and not fixed
         bind_text(self.verify_run_button, "setText", "Chạy kiểm chứng AI" if uses_ai else "Chạy kiểm chứng")
-        if uses_ai:
+        if grouped:
+            self.verify_run_note.setText("Mỗi kỳ tạo một nhóm mới. Chỉ cần một bộ có giải là tính cả kỳ đó, rồi so với 200 nhóm ngẫu nhiên cùng số bộ.")
+        elif uses_ai:
             self.verify_run_note.setText(
                 f"Bấm chạy sẽ gửi {self.backtest_history_window} kỳ trước kỳ mới nhất tới model đã cấu hình và có thể tính phí. App chấm tại máy trên một kỳ, không dùng web search."
             )
@@ -1840,7 +2039,17 @@ class Desktop(QMainWindow):
         self.start_task(task, lambda report: self.show_saved_verification(report, options), "Đang kiểm chứng AI trên một kỳ đã lưu…")
 
     def backtest(self):
-        rule, draws, method = self.rule, list(self.draws), self.method.currentData()
+        rule, draws, method = self.rule, list(self.draws), self.verify_method.currentData()
+        if method in coverage.METHOD_LABELS:
+            if not draws:
+                raise ValueError("Cần ít nhất một kỳ đã lưu để đối chiếu.")
+            config = {"method": method, "seed": 42, "history_window": self.analysis_window,
+                      "tickets_per_draw": self.verify_count.value()}
+            self.report.clear()
+            self.start_task(lambda cancel, progress, _: coverage.backtest(rule, draws, config, cancel, progress),
+                            lambda report: self.show_saved_verification(report, config),
+                            "Đang đối chiếu từng nhóm với các kỳ đã lưu…", allow_partial=True)
+            return
         window = self.backtest_history_window
         if self.play_context() == "any_triple":
             method = "uniform_v1"
