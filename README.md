@@ -46,7 +46,10 @@ Với Mega 6/45, Power 6/55 và Lotto 5/35, bạn có thể tạo và kiểm ch�
 
 Tải [LottoLens-Setup-1.1.0.exe](https://github.com/TKNguyenn/LottoLens/releases/download/v1.1.0/LottoLens-Setup-1.1.0.exe) cho **Windows 10/11 x64**. Nếu đã cài LottoLens, hãy đóng app và chọn lại thư mục cài hiện tại để tiếp tục dùng dữ liệu trong thư mục `data`.
 
-Bộ cài cho chọn thư mục lưu app và dữ liệu. Trang cuối có ô tạo shortcut Desktop và mở app. Khi gỡ, chọn **giữ dữ liệu** hoặc **xóa toàn bộ dữ liệu**. Cả hai dọn lịch tự cập nhật của bản cài đó. Setup chưa ký số, Windows có thể báo nhà phát hành không xác định.
+> [!NOTE]
+> Nếu Windows hiện **“Windows protected your PC”**, hãy kiểm tra xem bạn đã tải bộ cài từ [GitHub Releases chính thức của LottoLens](https://github.com/TKNguyenn/LottoLens/releases) chưa. Nếu tin tưởng nguồn tải, bấm **More info → Run anyway** để tiếp tục. Bộ cài chưa có chữ ký số nên SmartScreen có thể hiện cảnh báo này. Riêng cảnh báo này không có nghĩa là Windows đã phát hiện virus.
+
+Bộ cài cho chọn thư mục lưu app và dữ liệu. Trang cuối có ô tạo shortcut Desktop và mở app. Khi gỡ, chọn **giữ dữ liệu** hoặc **xóa toàn bộ dữ liệu**. Cả hai dọn lịch tự cập nhật của bản cài đó.
 
 Từ V0.8.0, dùng **Kiểm tra cập nhật** ở cuối sidebar. App mặc định tự kiểm tra sau khi mở và mỗi giờ khi đang chạy. Để tắt, vào **Cài đặt → Cập nhật LottoLens** rồi bấm **Lưu cài đặt**. App hỏi trước khi tải bản mới và kiểm tra SHA-256 của bộ cài.
 

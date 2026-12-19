@@ -46,7 +46,10 @@ For Mega 6/45, Power 6/55 and Lotto 5/35, use **Monte Carlo** or **Exact probabi
 
 Download [LottoLens-Setup-1.1.0.exe](https://github.com/TKNguyenn/LottoLens/releases/download/v1.1.0/LottoLens-Setup-1.1.0.exe) for **Windows 10/11 x64**. To upgrade an existing copy, close LottoLens and select its current installation folder to keep using the existing `data` folder.
 
-The installer lets you choose where to store the app and its data. The final page offers desktop-shortcut and launch checkboxes. Uninstall can **keep user data** or **remove all user data**. Both options remove this installation's scheduled tasks. The installer is unsigned, so Windows may show an unknown-publisher warning.
+> [!NOTE]
+> If Windows displays **“Windows protected your PC”**, check that you downloaded the installer from [LottoLens’s official GitHub Releases page](https://github.com/TKNguyenn/LottoLens/releases). If you trust the source, click **More info → Run anyway** to continue. SmartScreen may show this warning because the installer is unsigned. The warning alone does not mean Windows detected a virus.
+
+The installer lets you choose where to store the app and its data. The final page offers desktop-shortcut and launch checkboxes. Uninstall can **keep user data** or **remove all user data**. Both options remove this installation's scheduled tasks.
 
 From V0.8.0, use **Check for updates** at the bottom of the sidebar. By default, the app checks at startup and every hour while open. To turn off automatic checks, go to **Settings → LottoLens updates** and click **Save settings**. The app asks before downloading a new version and verifies the installer's SHA-256.
 
